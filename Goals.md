@@ -35,7 +35,7 @@
       1. (done) reorg into bin vs. lib
       1. (done) rename libraries
       1. (done) Install
-      1. RunTests, rename test directory, review/add tests to libraries
+      1. RunTests, rename test directory, review/add tests to libraries (featureTransform, etc.)
       1. mechanism to test bin scripts? Have a test dataset in MLtextTools?
       1. move getPubMed.py to basicShell?
       1. make bin scripts import sampledatalib from env var or from metadata line
@@ -47,11 +47,19 @@
       1. new script: summarizeSamples.py - pivot tables
       2. new script: grepSamples.py
       1. fix output from getSamples.py
+      1. Evaluate performance of TextTransformations / regex matches. See if these can be improved.
       1. mechanism to do unbalanced datasets
       1. get figtext extraction, include number of words in paragraphs option (does this belong in MLtextTools?)
-      1. reevaluate MLtuning.py grid search mechanism
-      1. mechanism to look at overfitting, comparing results on training/validation/test sets over time
-      1. Evaluate performance of TextTransformations / regex matches. See if these can be improved.
+         1. automated tests
+      1. MLtuning.py 
+         1. evaluate grid search mechanism, 
+         1. test using k-fold cross validation
+         1. output source definition of best pipeline?
+         1. test out num_jobs
+         1. make writeFeatures output a header line
+         1. move random seed stuff to skhelper? Convert to a class?
+      1. make Predictions their own class?
+      1. Mechanism to look at overfitting, comparing results on training/validation/test sets over time
    1. MLReferences
       1. adjust to MLtextTool name changes/reorg
       1. Install
