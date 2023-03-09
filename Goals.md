@@ -10,6 +10,7 @@
       * MLtextTools
       * MGIReferences
       * MGILitClassifier
+      * MGItoolsOverview?
       * Examples
       * older repositories - get rid of? Rename?
    1. for each repository:
@@ -21,3 +22,63 @@
    1. Try using Github for documentation, issue/project tracking, etc.
       1. Single Wiki? use MD? Single issue list? Try Projects
       1. Import the few MGI wiki pages that I've brought along
+   1. basicShell (miscShell)
+      1. structure ok? retire old files
+      1. Install
+      1. Automated tests?
+      1. could convert everything to bash?
+   1. basicPyLib (miscPyUtils?)
+      1. structure ok? lib directory?
+      1. Install
+      1. Automated tests
+   1. MLtextTools
+      1. (done) reorg into bin vs. lib
+      1. (done) rename libraries
+      1. (done) Install
+      1. RunTests, rename test directory, review/add tests to libraries
+      1. mechanism to test bin scripts? Have a test dataset in MLtextTools?
+      1. move getPubMed.py to basicShell?
+      1. make bin scripts import sampledatalib from env var or from metadata line
+      1. make bin scripts get sampleobjtype from metadata line (already do this?)
+      1. evaluate/fix issue w/ blank line at end of sample files
+      1. simplify sample file reading/writing by requiring metadata line
+      1. test sample reading/writing from directories
+      1. add preprocessing steps to metadata line
+      1. new script: summarizeSamples.py - pivot tables
+      2. new script: grepSamples.py
+      1. fix output from getSamples.py
+      1. mechanism to do unbalanced datasets
+      1. get figtext extraction, include number of words in paragraphs option (does this belong in MLtextTools?)
+      1. reevaluate MLtuning.py grid search mechanism
+      1. mechanism to look at overfitting, comparing results on training/validation/test sets over time
+      1. Evaluate performance of TextTransformations / regex matches. See if these can be improved.
+   1. MLReferences
+      1. adjust to MLtextTool name changes/reorg
+      1. Install
+      1. Tests
+      1. use new grepSamples.py and summarizeSamples.py to pull out interesting training sets
+      1. get section splitting
+      1. what else?
+      1. out there:
+         1. detect review papers?
+         1. detect references
+         1. detect spurious paragraph breaks
+         1. try clustering papers, see how the jive with curation group selections
+   1. MGIlitClassifier
+      1. adjust to MLtextTool name changes
+      1. Install
+      1. Tests
+      1. reorg directory names/files (ModelDev, Train)
+      1. MGI Relevance:
+         1. use new datasets pulled from MLReferences
+         1. convert text transformations to new MLtextUtils tools
+         1. try different figure text paragraph lengths
+         1. try different text transformations developed for GXDsecondary and gxdhtclassifier
+      1. Secondary triage
+         1. try unbalanced sets:  GXD, tumor
+         1. try AP (balanced?)
+      1. understand/try word embeddings
+      1. try NER. look for tools. try some dictionary approach
+1. Update Anaconda version
+1. Other
+   1. explore github automation, actions, etc.
