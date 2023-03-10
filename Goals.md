@@ -1,3 +1,25 @@
+## High Level
+1. Consolidating/organizing files onto my home laptop from Jax laptop and servers
+1. Dev environment on my home laptop
+   1. Organize repos, separate from MGI, rename things well
+      1. bin vs. lib, Install, Tests
+   1. Use github for docs, project definition/tracking, etc.
+1. MLtextTools
+   1. Infrastructure 1
+      1. Mechanism to test bin scripts (test dataset in MLtextTools)
+      1. Sample File improvements, meta line, finding sampledatalib
+      1. Get figtext extraction module, improve num words, paragraph boundary param
+   1. New scripts/functionality
+      1. summarizeSamples (pivot table)
+      1. grepSamples
+      1. fix getSamples.py
+   1. Evaluate performance of TextTransformations / regex
+   1. Mechanism to do unbalanced datasets
+   1. Infrastructure 2
+      1. test sample read/write from directories
+
+
+## Lower Level
 1. Consolidating/organizing files onto my home laptop from Jax laptop and servers
    1. (mostly done) file organization
    1. (done) bash_profile and other init files
