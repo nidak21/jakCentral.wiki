@@ -22,13 +22,13 @@
       1. RunTests script, improve lib tests (FeatureTransform, etc.)
       1. Import sampledatalib from meta line or env
       1. Get figtext extraction module, improve num words, paragraph boundary param
+      1. Sample File improvements (eol at eof), require meta line, meta line preprocessor steps, 
       1. test out num_jobs in MLtuning.py
    1. New scripts/functionality - want these to help with MGIReferences
       1. summarizeSamples (pivot table)
       1. grepSamples
       1. fix getSamples.py
    1. Infrastructure 2
-      1. Sample File improvements (eol at eof), require meta line, meta line preprocessor steps, 
       1. test sample read/write from directories
       1. MLtuning.py
          1. evaluate grid search mechanism, 
