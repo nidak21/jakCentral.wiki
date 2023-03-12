@@ -49,7 +49,7 @@
 1. MGIlitClassifier
    1. adjust to MLtextTool name changes, Install, Tests, reorg dir names
    1. MGI Relevance:
-      1. use new datasets pulled from MLReferences
+      1. use new datasets pulled from MGIreferences
       1. convert text transformations to new MLtextUtils tools
       1. try different figure text paragraph lengths
       1. try different text transformations developed for GXDsecondary and gxdhtclassifier
