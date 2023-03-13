@@ -1,4 +1,4 @@
-## High Level
+## Detailed Goals for Setting My Home Dev Env and Clean-up/Research of MGI Literature Classification Tools
 1. Home Laptop
    1. (mostly done) Consolidating/organizing files onto my home laptop from Jax laptop and servers
       1. backup mechanism
