@@ -1,6 +1,12 @@
 ==[[Goals]]==
 
-==Repo Docs==
+==My Repo Docs==
+* [[miscUtils]]
+* [[MLtextTools]]
+* [[MGIreferences]]
+* [[MGIlitClassifiers]]
+
+==Docs About MGI ML Repos==
 * [[sw:autolittriage]] - software specific to the relevance classifier
 * [[sw:MLtextTools]] - general utilities for doing ML on text
 * [[sw:littriageload]] - the product where the relevance classifier load lives
