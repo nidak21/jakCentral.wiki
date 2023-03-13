@@ -1,9 +1,10 @@
-
+__NOTOC__
 ==Goals==
 * Over, Over-Arching Goal: Keep learning and have fun developing software
 * Initial Foray: Clean up, improve the NLP and ML tools I developed for [https://www.informatics.jax.org MGI] scientific literature classification and curation
 ** Try lots of new ideas
-** [[Goals]]
+** [[Goals|Detailed Goals]]
+* Learn more about Github tools, sklearn, etc.
 
 ==My Repo Docs==
 * [[miscUtils]]
