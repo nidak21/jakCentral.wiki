@@ -1,4 +1,4 @@
-[[Goals]]
+==[[Goals]]==
 
 ==Repo Docs==
 * [[sw:autolittriage]] - software specific to the relevance classifier
