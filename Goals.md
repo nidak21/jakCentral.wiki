@@ -10,10 +10,11 @@
       1. Use github for docs, project definition/tracking, etc. Import MGI wiki pages
 1. Major Functional Goals:
    1. Get MGIlitClassifier repo to work in the new environment w/ papers from MGIReferences
-   1. Evaluate performance of TextTransformations / regex
-   1. Mechanism to do unbalanced datasets
-   1. Mechanism to look at overfitting, comparing results on training/validation/test sets over time
+   1. Evaluate speed of TextTransformations / regex - how to make it faster?
    1. Update Anaconda version
+   1. Mechanism to do unbalanced datasets
+   1. Evaluate different text transformation effects on MGIlitClassifier - how much do they help?
+   1. Mechanism to look at overfitting, comparing results on training/validation/test sets over time
    1. Understand/try word embeddings
    1. Try NER. look for tools. try some dictionary approach
 1. MLtextTools
