@@ -1,5 +1,5 @@
-__NOTOC__
-Jim's Documentation Home
+=Jim's Documentation Home=
+__TOC__
 ==Goals==
 * Over-Arching Goal: &nbsp;&nbsp; Keep learning and have fun developing software
 * Initial Foray: &nbsp;&nbsp; Clean up, improve the NLP and ML tools I developed for [https://www.informatics.jax.org MGI] scientific literature classification and curation
