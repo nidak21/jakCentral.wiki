@@ -1,4 +1,3 @@
-
 '''MLtextTools - utilities/libraries that support machine learning (ML) with [https://scikit-learn.org/stable/ sklearn] on text data sets'''
 
 ==Overview==
