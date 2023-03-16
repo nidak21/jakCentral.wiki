@@ -1,5 +1,4 @@
 '''autolittriage - Machine learning (ML) code for automating relevance classification of references. Also includes experimental code for trying to automate secondary triage'''
-__TOC__
 
 [https://github.com/mgijax/autolitttriage autolittriage @Github]
 
