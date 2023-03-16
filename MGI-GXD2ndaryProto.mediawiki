@@ -1,0 +1,206 @@
+Jim, Jackie, Connie efforts prototyping new GXD secondary triage rules during spring-summer 2022. Here are technical details about the prototype code and a summary of things we tried.
+
+'''The old algorithm's precision is only 12%, meaning 88% of the papers it routes are not relevant to GXD curation.'''
+==Links==
+# Umbrella ticket for improving GXD secondary triage: [https://mgi-jira.atlassian.net/browse/WTS2-848 WTS2-848]
+# Florida Too Project Epic: [http://mgiprodwiki.jax.org/mediawiki/index.php/sw:Florida_Too#GXD_Secondary_Triage_-_Implement_New_Rules GXD_Secondary_Triage_Implement_New_Rules]
+# [https://drive.google.com/drive/folders/1CriRWMvOUKvfXjw7xlp0M345GDvd7V2G Google Drive] with various spreadsheets
+## [https://docs.google.com/spreadsheets/d/1GRyBM8s0YFLvExBxYOGU3t-83ZEaQQgKoa41GEfWibk/edit?pli=1#gid=0 1-Line Summary of Experiments & Results]
+# [http://wts.informatics.jax.org/wts2_projects/800/WTS2-848/ WTS2 directory] where results are stored
+## [http://wts.informatics.jax.org/wts2_projects/800/WTS2-848/Readme.txt Readme.txt] that summarizes experiments we tried and performance results. '''Scroll to the bottom''' for latest results
+## [http://wts.informatics.jax.org/wts2_projects/800/WTS2-848/NewRules/route3/ Route3 results]
+# [https://github.com/mgijax/GXD2ndaryProto GXD2ndaryProto repo] where the source code is.
+
+==New Routing Algorithm==
+===Original GXD 2ndary Algorithm===
+Routed if it found "embryo" in the (full) extracted text for papers (minus the reference section) after removing certain "embryo-exclude" terms (e.g., "human embryo").
+
+Applied this to papers the littriage relevance classifier identified as "Keep" or "Discard" if its confidence score > -2.75.
+
+===Various things we tried===
+* '''Looking for "embryo" only in figure text''' (figure/table legends or parts of paragraphs that talk about figures/tables)
+** as implemented in the littriage relevance classifier [https://github.com/mgijax/autolittriage autolittriage] figure text extractor.
+* '''Looking for text that appeared to talk about mouse ages''' (e.g., "E14.5") using a modified version of the [https://github.com/mgijax/gxdhtclassifier gxdHTclassifier]'s mouse age patterns.
+** both in full text and figure text
+* '''Looking for various "assay" terms''' (e.g., "in-situ", lots of others) using an exclude vocabulary
+** both in full text and figure text
+* '''Various logical combinations''' of the above. E.g., 
+** "embryo" AND mouse age OR assay term, mouse age AND assay term, ...
+* All the while, '''Connie and Jackie''' would look at matched text and surrounding context of various experimental routings: TP (true positives), FP, TN, FN, and '''try to improve the mouse age patterns, assay terms, exclude terms, etc.'''
+* Connie and Jackie '''looked at a bunch of "non-embryo" papers''' (that were not routed by the old algorithm) and verified that none of these papers are relevant. So "embryo" is indeed a good filter, just not selective enough.
+* We evolved to:
+** calling the first vocab with just "embryo" in it '''cat1''' (category 1) and '''cat1Exclude''' terms
+*** it now has two terms:  "embryo" and "the expression of"
+** calling the "assay" vocab  '''cat2''' (category 2) and '''cat2Exclude''' terms - it has lots of terms that are not just assay terms.
+* '''Mouse age matching evolved a lot'''
+** it is different from the patterns used in the littriage relevance classifier and the gxdHTclassifier
+*** in particular the gxdHTclassifier looks for both embryonic and post-natal ages, GXD2nary does not want post-natal.
+** we developed the idea of an '''age exclude''' vocabulary:
+*** when we find something that matches a mouse age pattern, say "day 2.5 embryos", we look in the surrounding text for terms that make it likely we are not interested in it (e.g., "human", "rat", or "treatment", "cultured"), and if we find any, we change it from an "age" match to an "ageExclude" match...
+*** ... unless we find a paragraph break or a sentence ending period between the age and the ageExclude term. In this case we say the age exclusion is "blocked" (because it doesn't appear to be the same sentence), and it remains an "age" match.
+*** We played with how much surrounding text to look for age exclusion terms in age matches. We decided to use 210 characters.
+*** (technical detail) we turn the ageExclude vocabulary into a regex so curators can specify some simple patterns, e.g., word boundary requirements (so "rat" doesn't match "rate").
+* We played with the definition of what constitutes "figure text": '''how many words around the word "figure" in a paragraph do we keep?''' In the littriage relevance classifier we arbitrarily used 50 words. With experimentation here, we decided to use 75 words.
+* We realized that there were a lot of journals that never have papers relevant to GXD, so we added a vocabulary of '''journals to skip''': papers from these journals are not routed to GXD.
+* We '''improved the figure text finding algorithm'''. It was not finding figure legends that had some common text extraction issues.
+
+=== The New Logic ===
+See [http://mgiprodwiki.jax.org/mediawiki/index.php/sw:Florida_Too#GXD_Secondary_Triage_-_Implement_New_Rules GXD_Secondary_Triage_Implement_New_Rules]
+
+== Source files ==
+===Required by the new production secondary triage code===
+* '''[https://github.com/mgijax/GXD2ndaryProto/blob/main/GXD2aryRouter.py GXD2aryRouter.py]''' - defines the GXDrouter class that incapsulates the routing algorithm and the age regex's
+** includes the AgeExclude vocab handling and logic
+** [https://github.com/mgijax/GXD2ndaryProto/blob/main/test_GXD2aryRouter.py test_GXD2aryRouter.py] contains automated tests. To run them: <code>python test_GXD2aryRouter.py [-v]</code>
+* '''[https://github.com/mgijax/GXD2ndaryProto/blob/main/figureText.py figureText.py]'''  and '''[https://github.com/mgijax/GXD2ndaryProto/blob/main/test_figureText.py test_figureText.py]''' - the code that detects figure/table legends and text in paragraphs that talks about figures/tables
+** slightly modified version from [[sw:autolittriage]]
+*** detects more figure legends than the older version
+*** manual/add-hoc tests were pulled out of figureText.py made into automated tests in test_figureText.py
+** <code>python test_figureText.py -v</code> # runs automated tests
+* '''[https://github.com/mgijax/GXD2ndaryProto/blob/main/utilsLib.py utilsLib.py]'''  and '''[https://github.com/mgijax/GXD2ndaryProto/blob/main/test_utilsLib.py test_utilsLib.py]''' - utilities used by GXDrouter for doing the age matching (MatchRcds, TextMapping, TextTransformer classes)
+** slightly modified version from [[sw:MLtextTools]]
+*** improved handling for MatchRcds
+*** allow a TextMapping to take a function (e.g., upper()) to compute the replacement string instead of just taking a constant replacement string
+** <code>python test_utilsLib.py -v</code> # runs automated tests
+
+===Just used by the prototype===
+====Top Level Scripts====
+For help <code>scriptname -h</code>
+* '''doRouting2.py''' - runs the routing algorithm on a test set
+* '''doStatic.py''' - runs static text analysis on a test set and a set of terms
+** outputs term frequency in selected vs. rejected papers
+* '''sdGetTestSet.py''' - pulls test sets out of the db and writes them to a ClassifiedSampleSet file
+* '''Readme.txt''' - summarizes the routing experiments and WTS2 directory structure where routing outputs are stored.
+** I edit this here, commit to github, copy it to the WTS2 directory.
+
+====For Comparing Differences in Routings & Matches Across Routing Runs====
+For help <code>scriptname -h</code>. See [[#Comparing_Results_Across_Routing_Runs]]
+* '''diffRoutings.sh''' - compares two routings files intelligently
+* '''diffMatches.sh''' - compares two match files intelligently
+* '''findKeyMatches.sh''' - compares pairs of routing and match files and tells you which matches actually made the difference in routings
+* '''rmMatchCounts.sh''' - removes the counts from a match file so you can diff the matches against another match file (whose counts have been removed)
+
+====Supporting Modules====
+* '''GXD2aryRefSample.py''' - defines the ClassifiedRefSample class that the test sets are stored with
+** mostly used by doRouting2.py and sdGetTestSet.py
+
+== Test Sets ==
+Test sets were pulled out of the database and stored in text files using the same [https://github.com/mgijax/MLtextTools/blob/master/baseSampleDataLib.py ClassifiedSampleSet] file format as the training sets for littriage relevance classifier. It is much quicker to run the routing experiments on these files rather than going back to the db each time, the test sets don't change (unless you want to regenerate them), plus you can look at the text in the files when needed.
+
+Each reference in each test set has the fields defined in ClassifiedRefSample in [https://github.com/mgijax/GXD2ndaryProto/blob/main/GXD2aryRefSample.py GXD2aryRefSample.py]:
+* knownClassName - yes|no was it selected for GXD (should it have been routed)
+* ID
+* _refs_key
+* relevance - keep|discard
+* confidence - from the relevance classifier
+* orig TP/FP - was it a TP|FP|TN|FN or "NE" (non-embryo) by the old algorithm (don't think this is used)
+* GXD status - current GXD status
+* journal
+* extracted text - all sections concatenated except references and supp data
+
+The test sets:
+* '''testSet3''' - consists of papers created in the db after June 1 2021. (last updated sometime in May 2022)
+** 16,964 total.    1,988 selected for GXD,   14,976 rejected
+** Subsets:
+*** routed papers (by the old algorithm) that were ultimately selected (chosen, indexed, or full-coded) or rejected by GXD
+**** for these we know which were true GXD papers (selected) and which were not (rejected)
+*** "not routed" papers (no "embryo")
+**** no one in GXD would have looked at these papers, but we assume they are not relevant to GXD
+** This set is intended to be representative of what future input distributions of papers will look like
+*** When we run the new algorithm on this set, we use it to estimate its precision and recall, etc.
+** The IDs in this set are MGI IDs
+* '''post2005''' - papers selected for GXD from 2005 - ???
+** 20,340 total. All selected for GXD.
+** these IDs were provided by Jackie, I omitted a few references that had null or short extracted text (< 200 chars)
+** looked at this to see what papers would be missed by the new algorithm, used to find tweaks to improve recall
+** Note that for some of these papers, their extracted text contains supp data sections that are not split out from the body as these where added before we started splitting sections and using our supp data section tag in the PDF.
+** The IDs in this set are J #s
+* '''combined''' - testSet3 and post2005 combined with duplicates removed
+** 35,330 total.   20,354 selected for GXD,   14,976 rejected
+** it was much easier to test changes and evaluate tweaks using a single test set
+** but this is not useful for estimating future behavior.
+
+For all test sets we pulled extracted text from the db except reference and supp data sections, and converted all text to lowercase.
+
+For future test sets (maybe identified by sql) we have created a tag that signals NOT to include the reference in the test set. GXD:blocked_from_testset
+
+==Output files: Routing, Matches, Summaries, Details==
+When we do a routing run, i.e., invoke doRouting2.py on a test set, it generates several types of output files
+
+* '''Details.txt''' - summarizes the logic and vocabs used by the routing algorithm
+* '''Summary.txt''' - summarizes the performance on the test set, how many TP, FP, TN, FN, precision, recall, etc.
+* '''Routings.txt''' - the actual routings and why. One line per reference in the test set (after a date/time and header line).
+** Columns, '|' delimited: 
+**# Reference ID
+**# knownClassName - Yes|No - should it have been routed to GXD
+**# routing - Yes|No - was it routed by this run
+**# predType - TP|FP|TN|FN
+**# 0|1 - was this a good GXD journal. 1 = yes, 0 = this was on the skipJournal list
+**# # of cat1 matches
+**# # of cat1 exclude matches
+**# # of age matches
+**# # of age exclude matches
+**# # of cat2 matches
+**# # of cat2 exclude matches
+**# keep|discard (from the relevance classifier)
+**# confidence score from the relevance classifier
+**# GXD status
+**# journal
+** So if any of the good journal, cat1 matches, age matches, cat2 matches are 0, then it is not routed (so at a glance you can see why it was not routed)
+* '''Match files''' - listing all the cat1, cat1 exclude, age, age exclude, cat2, cat2 exclude matches.
+** Split up in various ways because these files got too big to import into a spreadsheet.
+** These let you see exactly what matched so you can see why a reference was routed or not.
+** Connie/Jackie would look at these to try to improve the vocabs or age patterns, Jim would look at these when testing changes, usually comparing new files to a previous run.
+** Columns, tab delimited:
+**# Reference ID
+**# routing - Yes|No - was it routed by this run
+**# predType - TP|FP|TN|FN
+**# 0|1 - was this a good GXD journal. 1 = yes, 0 = this was on the skipJournal list
+**# # of cat1 matches
+**# # of age matches
+**# # of cat2 matches
+**# match type (cat1|cat1Exclude|cat2|cat2Exclude|age subtype|ageExclude)
+**# preText - the text before the matching text
+**# matchText - the matching text
+**# postText - the text after the matching text
+**# confidence score from the relevance classifier
+** The routing, predType, counts, and confidence columns are the same as the Routings.txt file and are not completely necessary to describe the match. But we found they are handy for sorting/filtering matches once you pull them into a spreadsheet (or by grep). For instance, you can look at the matches for FN's, or FP's that only had one cat1 match, etc.
+** But they also cause some headaches because you cannot simply diff two match files from different routing runs to see what matches changed. If a routing or count changed for a reference, ALL its match lines have different values and show up in the diff output. This led to the development of the comparison scripts.
+
+==Comparing Results Across Routing Runs==
+When trying different experiments, e.g., changing the age patterns or logic, changing vocabs or exclude vocabs, it was very important to examine the match files to test that the changes were working as expected. Particularly for the age patterns and logic as this is very complicated.
+
+My workflow would usually be something like:
+# make the intended changes
+# if they were changes to age patterns/logic or GXDrouter, update and run automated tests in [https://github.com/mgijax/GXD2ndaryProto/blob/main/test_GXD2aryRouter.py test_GXD2aryRouter.py]. This saved me many times.
+# make a new results directory, e.g, results/Age35Assay39
+# <code>python doRouting2.py results/Age35Assay39/ < testSetfile</code>
+## this writes all the output files in the specified directory
+# <code>cd results/Age35Assay39</code>
+# if I'm looking at age match differences, <code>cat Age*matches.txt > AgeAllmatches.txt</code> to get all the age matches into one file.
+## <code>diffMatches.sh AgeAllmatches.txt ../prevRun/AgeAllmatches.txt</code>
+### This removes the routing & match count columns before diffing and shows you '''diffs of the actual matches''' by reference: ID, matchType, preText, matchText, postText (so INCLUDING the surrounding context)
+## <code>diffMatches.sh --count AgeAllmatches.txt ../prevRun/AgeAllmatches.txt</code>
+### This removes the routing & match count columns before diffing and shows you diffs of matchText and their counts '''across the whole corpus''' (how many times they occurred in the test set) (excluding the surrounding context)
+#### the counts may also help you decide whether the new matches are prevalent enough to keep.
+## <code>diffMatches.sh --count --id AgeAllmatches.txt ../prevRun/AgeAllmatches.txt</code>
+### This removes the routing & match count columns before diffing and shows you diffs of matchText and their counts '''by reference''' (so which references had different matches/counts) (excluding the surrounding context)
+## Convince myself that the difference in matches are what I intended.
+# If I'm looking at cat1 or cat2 changes, do the similar thing with their match files.
+# If I want to look at specific new TP|FP|TN|FN examples (e.g., which new FN's appeared on this run)
+## <code>diffRoutings.sh -FN Routings.txt ../prevRun/Routings.txt</code>
+## then go into the PWI and bring up their PDFs, or look at their text in the test set file, etc.
+# If I want to see which match changes actually changed routings in the new run, e.g., which caused new FP
+## <code>findKeyMatches.sh FP Routings.txt ../prevRun/Routings.txt AgeAllmatches.txt ../prevRun/AgeAllmatches.txt</code>
+## this doesn't show you all the match changes, only those that caused new FP routings (between the two runs)
+# If I changed cat1 terms or exclude terms, and I want to see what caused new FP's
+## <code>findKeyMatches.sh FP Routings.txt ../prevRun/Routings.txt Cat1FPmatches.txt ../prevRun/Cat1TNmatches.txt</code>
+## Note the different match file in the prevRun directory. A new FP in this run was a TN in the previous run, so its matches are in the TN file. One could concatenate all the match files together and run findKeyMatches.sh on the honking big file.
+# Fix things and iterate as needed.
+# When done, I'd update Readme.txt and FTP that and the results directory to the WTS2 directory so Connie and Jackie could access the match files and summaries. Then I'd add a line to the 1-line summary spreadsheet
+
+==What would I do Differently Next Time==
+# Start this wiki page at the beginning. Record details about the testsets, links, overall thinking, etc.
+# Start the [https://docs.google.com/spreadsheets/d/1GRyBM8s0YFLvExBxYOGU3t-83ZEaQQgKoa41GEfWibk/edit?pli=1#gid=0 1-line results summary] at the beginning. This is sort of my "index" file for experiment runs.
+## make the results summary output from the routing runs have a 1-line list of counts that you can cut and paste into the 1-line results summary (I originally had things on separate lines and did a lot of cut-and-paste into the Readme.txt file, and it was always time consuming and error prone)
+
