@@ -1,0 +1,262 @@
+
+=Overview=
+Machine learning (ML) code for automating relevance classification of GEO high throughput expression experiments (RNA seq and micro-array experiments). [https://github.com/mgijax/gxdhtclassifier gxdhtclassifier @GitHub]
+# Uses [https://scikit-learn.org/stable/ sklearn] and [[sw:MLtextTools]] to build and evaluate a ML relevance classifier that uses text describing GEO experiments (title, description, raw sample descriptions ("channel info")).
+## The classifier is called from [[sw:Gxdhtload]].
+## See [[GXD:HT_Indexing]] for Connie's curation documentation.
+## See [[sw:MLtextTools#Terminology]]
+## Overview of the model development & training process: [[File:ML model development overview.jpg|200px|thumb|center]]
+# Main areas of functionality
+## Training the final model to produce the Python pkl file that is called by [[sw:MLtextTools]]/predict.py to make predictions for classifying new experiments.
+## Providing libraries/modules that encapsulate the reading/writing/preprocessing of '''sample files''' which are the files of experiment records used for training the classifier and '''its input files when it is used to make predictions'''. This encapsulation is used throughout all the scripts in this product and [[sw:MLtextTools]].
+## Experimenting with and tuning different ML models and preprocessing algorithms for experiment classification
+### Pulling training samples out of the database and organizing them into a training set, validation set, and test set.
+### Defining classifiers (sklearn Pipelines) and training/tuning/evaluating them.
+
+=Repo Structure and Files=
+Source code [https://github.com/mgijax/gxdhtclassifier gxdhtclassifier @ GitHub]
+
+All scripts can be run with <code>-h</code> option to give you usage and help info.
+
+== Configuration and Install==
+[https://github.com/mgijax/gxdhtclassifier/blob/master/Configuration.default Configuration.default] - product configuration
+
+[https://github.com/mgijax/gxdhtclassifier/blob/master/Install Install] - product installation
+
+Files on production
+* are cloned from github into <code>/usr/local/mgi/live/mgiutils/gxdhtclassifier</code>
+* modules/scripts are installed in <code>/usr/local/mgi/lib/python_anaconda</code>
+* everything here needs to be run with the Anaconda version of python, $ANACONDAPYTHON
+* currently, the Install script copies all .py and gxdhtclassifier.pkl into the install directory, but really only gxdhtclassifier.pkl and the [[#Supporting Modules]] need to be installed to run the trained classifier
+
+== Training the classifier ==
+
+[https://github.com/mgijax/gxdhtclassifier/blob/master/gxdhtclassifier.py gxdhtclassifier.py] - the source code for the classifier.
+
+[https://github.com/mgijax/gxdhtclassifier/blob/master/gxdhtclassifier.train.sh gxdhtclassifier.train.sh] - shell script to train the classifier.
+
+[https://github.com/mgijax/gxdhtclassifier/blob/master/gxdhtclassifier.test.sh gxdhtclassifier.test.sh] - shell script to test the trained classifier (run it on a test set)
+
+[https://github.com/mgijax/gxdhtclassifier/tree/master/Train gxdhtclassifier/Train] - directory where we train the classifier for production.
+* [https://github.com/mgijax/gxdhtclassifier/blob/master/Train/gxdhtclassifier.pkl gxdhtclassifier.pkl] - the trained classifier. (output from gxdhtclassifier.train.sh)
+** This is invoked by [https://github.com/mgijax/MLtextTools/blob/master/predict.py MLtextTools/predict.py]
+* [https://github.com/mgijax/gxdhtclassifier/blob/master/Train/gxdhtclassifier.log gxdhtclassifier.log] - log file from the training (output from gxdhtclassifier.train.sh)
+* [https://github.com/mgijax/gxdhtclassifier/blob/master/Train/gxdhtclassifier.features.txt gxdhtclassifier.features.txt] - list of highly/lowly weighted features from the training (output from gxdhtclassifier.train.sh)
+* [https://github.com/mgijax/gxdhtclassifier/tree/master/Train/data data/] - directory w/ the data used to train. See [[#Building the training, validation, and test sets]] below for details.
+
+== Building training/test sets ==
+[https://github.com/mgijax/gxdhtclassifier/blob/master/sdBuild1Get.sh sdBuild1Get.sh] - 1st step in building training set: (wrapper) pull classified samples (manually evaluated experiments) from the db
+
+[https://github.com/mgijax/gxdhtclassifier/blob/master/sdBuild2Split.sh sdBuild2Split.sh] - 2nd step: randomly split the samples into <code>trainSet.txt</code>, <code>valSet.txt</code>, <code>testSet.txt</code> </span>
+
+[https://github.com/mgijax/gxdhtclassifier/blob/master/sdBuild3Pre.sh sdBuild3Pre.sh] - 3rd step: run text preprocessor steps on <code>trainSet.txt</code>, <code>valSet.txt</code>, <code>testSet.txt</code> 
+
+[https://github.com/mgijax/gxdhtclassifier/blob/master/sdGetKnownSamples.py sdGetKnownSamples.py]
+- called by [https://github.com/mgijax/gxdhtclassifier/blob/master/sdBuild1Get.sh sdBuild1Get.sh] to pull classified samples out of the db and write them as sample files
+
+== Supporting Modules ==
+[https://github.com/mgijax/gxdhtclassifier/blob/master/htMLsample.py htMLsample.py]
+* defines '''HtSample''' python class that defines the fields of sample files, reads/writes sample files, and defines preprocessing functions.
+* defines '''ClassifiedHtSample''' python (sub)class that defines the fields of sample files used for training and model development
+
+[https://github.com/mgijax/gxdhtclassifier/blob/master/htTextTransform.py htTextTransform.py]
+* defines the text transformations that occur during preprocessing steps (age mappings, cell line mappings, tumor type mappings, etc.)
+
+[https://github.com/mgijax/gxdhtclassifier/blob/master/htRawSampleTextManager.py htRawSampleTextManager.py]
+* defines '''RawSampleTextManager''' python class that pulls the raw sample text field:value pairs ("channel info") out of the db and formats/massages it so it can be added to the experiment descriptions
+
+== ML Model development and evaluation ==
+[https://github.com/mgijax/gxdhtclassifier/tree/master/ModelDev gxdhtclassifier/ModelDev] - see [[#How the Model Development and Training was done]] below for details
+* [https://github.com/mgijax/gxdhtclassifier/tree/master/ModelDev/rawSamples rawSamples] - models  that include raw sample field:value ("channel info") text
+* [https://github.com/mgijax/gxdhtclassifier/tree/master/ModelDev/baseline baseline] - models that only include experiment titles and description text
+
+==Automated tests ==
+[https://github.com/mgijax/gxdhtclassifier/blob/master/htTextTransform.py htTextTransform.py] - run this module as a script: <code>python htTextTransform.py [-v]</code> to run automated tests that exercise the mappings
+
+[https://github.com/mgijax/gxdhtclassifier/blob/master/test/test_RawSampleTextManager.py test/test_RawSampleTextManager.py] - run <code>python test_RawSampleTextManager [-v]</code> to test RawSampleTextManager.py
+
+= How the text is handled=
+The classifier uses text describing GEO experiments, i.e., the title, description, and raw sample meta-data ("channel info") that have been loaded into the db, to predict the relevance for GXD curation.
+
+==Including Raw (biological) Sample meta-data text ("channel info") ==
+
+Each experiment has zero or more samples (GXD_HTRawSample table). Each sample has zero or more field-value pairs that describe an aspect of the sample, e.g., "tissue": "liver",  stored as "key", "value" pairs in the MGI_KeyValue table. I'll use the word "field" instead of "key" for the name of a field.
+
+Idea: add the text of an experiment's samples field-values to the experiment's description. This sample text provides informative text for the classifier.
+
+===Basic Approach===
+There is a lot of repetitive text across the samples for an experiment, e.g., most samples are "taxid: 10090". Rather than repeat that over and over in the text, we only add each distinct field:value pair from all the samples to each experiment's text. Currently the classifier uses a binary vectorizer (0/1: is a word included in a document or not), if we switch to word counts, we might want to rethink this collapsing.
+
+Concern: some of the fields are generally important terms in their own right, e.g., don't want "treatment: none" or "treatment: n/a" for all the samples of an experiment make it appear that the experiment involves treatments.
+
+===Processing the field-value text===
+# The RawSampleTextManager class in [https://github.com/mgijax/gxdhtclassifier/blob/master/htRawSampleTextManager.py htRawSampleTextManager.py] implements the logic for pulling the field-values from the db and formatting/massaging the text so it can be added to the experiment descriptions.
+# We tried several different approaches to formatting the field-value text. Code for all these are implemented in the RawSampleTextManager class. The approach that performed best and is currently used when you use the RawSampleTextManager is: 
+## for all fields, recognize different forms of "not applicable", "control", "not relevant", "no data", and omit adding text from these as field-value pairs.
+## for the most common fields, e.g., "source", "taxid", "treatment", "treatmentProt", "age", ...
+### just include the value text as "value;" (omit the field name). This avoids the "treatment" concern
+## for all other fields, include the field and value text and format it as "field : value;"
+# After the field:value pairs are appended to the experiment description, the [[#Text Transformations]] steps (below) are run on the experiments text. So for example, the age and cell line mappings are applied to the field:value text (e.g., "E14.5" in a value will be replaced with "__mouse_age", and the field "cell line" will be replaced by "__cell_line", etc.)
+
+===Examination of the field-value counts across experiments===
+During the model development phase, these WebSQL queries were helpful in looking at the raw sample data (field-value pairs): '''careful: these go against a dev database''' <span style="color:red"> sc - these queries are currently against the scrum development database 'mgi-testdb4.jak'</span> but you can change the db selection in WebSQL
+# [http://bhmgiapp01.jax.org/usrlocalmgi/live/websql/index.cgi?server=mgi-testdb4&database=jak&format=html&sql=select%20count%28distinct%20e._experiment_key%29%0D%0Afrom%20GXD_htexperiment%20e%0D%0A%7C%7C%0D%0Aselect%20count%28distinct%20rs._experiment_key%29%0D%0Afrom%20GXD_HTRawSample%20rs%0D%0A Counts of GEO experiments and experiments with Raw sample data]
+# [http://bhmgiapp01.jax.org/usrlocalmgi/live/websql/index.cgi?server=mgi-testdb4&database=jak&format=html&sql=select%20kv.key%2C%20count%28distinct%20rs._experiment_key%29%20num%0D%0Afrom%20GXD_HTRawSample%20rs%20join%20MGI_keyvalue%20kv%20on%20%28rs._rawsample_key%20%3D%20kv._object_key%20and%20kv._mgitype_key%20%3D%2047%29%0D%0Agroup%20by%20kv.key%0D%0Aorder%20by%20num%20desc Distinct field names & how often they appear in experiments]
+## [http://bhmgiapp01.jax.org/usrlocalmgi/live/websql/index.cgi?server=mgi-testdb4&database=jak&format=html&sql=create%20temporary%20table%20geo_tmp%20as%20%20--%20get%20evaluated%20experiments%0D%0Aselect%20e._experiment_key%2C%20a.accid%20as%20ID%2C%20t.term%20as%20knownClassName%0D%0Afrom%20gxd_htexperiment%20e%0D%0A%20%20%20%20%20%20%20%20%20join%20voc_term%20t%20on%20%28e._evaluationstate_key%20%3D%20t._term_key%29%0D%0A%20%20%20%20%20%20%20%20%20join%20acc_accession%20a%20on%0D%0A%20%20%20%20%20%20%20%20%20%20%20%28a._object_key%20%3D%20e._experiment_key%20and%20a._mgitype_key%20%3D%2042%0D%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20and%20a._logicaldb_key%20%3D%20190%29%20--%20GEO%20series%0D%0Awhere%0D%0A%20%20%20%20%20%20%20%20e._evaluatedby_key%20%3D%201064%20--%20connie%0D%0A%20%20%20%20%20%20%20%20and%20t.term%20in%20%28%27Yes%27%2C%20%27No%27%29%0D%0A%7C%7C%0D%0Acreate%20index%20tmp_idx1%20on%20geo_tmp%28_experiment_key%29%0D%0A%7C%7C%0D%0Aselect%20kv.key%2C%20count%28distinct%20rs._experiment_key%29%20num%0D%0Afrom%20geo_tmp%20gt%20join%20GXD_HTRawSample%20rs%20on%20%28gt._experiment_key%20%3D%20rs._experiment_key%29%0D%0A%20%20%20%20%20join%20MGI_keyvalue%20kv%20on%20%28rs._rawsample_key%20%3D%20kv._object_key%20and%20kv._mgitype_key%20%3D%2047%29%0D%0Agroup%20by%20kv.key%0D%0Aorder%20by%20num%20desc Same thing for only for manually evaluated experiments] - i.e., for the training set
+## fortunately the distributions for the training set and the full data set are almost identical
+# [http://bhmgiapp01.jax.org/usrlocalmgi/live/websql/index.cgi?server=mgi-testdb4&database=jak&format=html&sql=select%20kv.key%2C%20substring%28kv.value%2C0%2C80%29%20val%2C%20count%28distinct%20rs._experiment_key%29%20num%0D%0Afrom%20GXD_HTRawSample%20rs%20join%20MGI_keyvalue%20kv%20on%20%28rs._rawsample_key%20%3D%20kv._object_key%20and%20kv._mgitype_key%20%3D%2047%29%0D%0Awhere%20key%20%3D%20%27treatment%27%0D%0Agroup%20by%20kv.key%2C%20kv.value%0D%0Aorder%20by%20num%20desc Distinct values for a particular field & how often they appear in experiments] - replace "treatment" with your field of interest
+# [http://bhmgiapp01.jax.org/usrlocalmgi/live/websql/index.cgi?server=mgi-testdb4&database=jak&format=html&sql=select%20rs._experiment_key%2C%20kv._object_key%20as%20%22sample_key%22%2C%20kv.key%2C%20kv.value%0D%0Afrom%20GXD_HTRawSample%20rs%20join%20MGI_keyvalue%20kv%20on%20%28rs._rawsample_key%20%3D%20kv._object_key%20and%20kv._mgitype_key%20%3D%2047%29%0D%0Awhere%20rs._experiment_key%20in%20%28%2060975%29%0D%0Aorder%20by%20rs._experiment_key%2C%20kv.key%2C%20kv.value%0D%0A%0D%0A get all field/value pairs for one or more experiment key] - fill in your experiment keys of interest
+# [http://bhmgiapp01.jax.org/usrlocalmgi/live/websql/index.cgi?server=mgi-testdb4&database=jak&format=html&sql=select%20a.accid%2C%20kv._object_key%20as%20%22sample_key%22%2C%20kv.key%2C%20kv.value%0D%0Afrom%20GXD_HTRawSample%20rs%20join%20MGI_keyvalue%20kv%20on%20%28rs._rawsample_key%20%3D%20kv._object_key%20and%20kv._mgitype_key%20%3D%2047%29%0D%0Ajoin%20ACC_Accession%20a%20on%20%28a._object_key%20%3D%20rs._experiment_key%20and%20a._mgitype_key%20%3D%2042%29%0D%0Awhere%20a.accid%20in%20%28%27GSE4230%27%29%0D%0Aorder%20by%20a.accid%2C%20kv.key%2C%20kv.value%0D%0A%0D%0A get all field/value pairs for one or more experiment accids] - fill in your accession IDs of interest
+
+==Text Transformations==
+Prior to running the classifier on experiments, we apply text transformations (preprocessing steps) to clean up the text and collapse different notations to common terms
+and do some simple named entity recognition.
+
+These transformations are implemented in 
+* [https://github.com/mgijax/gxdhtclassifier/blob/master/htMLsample.py htMLsample.py] - see <code>def standard(self):	# preprocessor</code> in the HtSample class.
+* [https://github.com/mgijax/gxdhtclassifier/blob/master/htTextTransform.py htTextTransform.py]
+* and rely on TextMapping and TextTransformer python classes defined in [https://github.com/mgijax/MLtextTools/blob/master/utilsLib.py MLtextTools/utilsLib.py]
+* There are some preprocessor steps and transformations defined in the code that are not currently used, but were tried during the tuning/evaluation phase. 
+
+The transformations that are currently used are:
+* remove URLs, convert everything to lower case
+* mappings - the "AllMappingsButTreatment" transformations implemented in [https://github.com/mgijax/gxdhtclassifier/blob/master/htTextTransform.py htTextTransform.py]:
+** KIOmappings (various "knockout", "knock-in" variations map to "__knockout", "__knockin", "__knockdown")
+** AgeMappings (various embryonic and postnatal mouse ages get mapped to "__mouse_age")
+** MiscMappings (various notations map to "__genetrap", "__genotype", "__escell", "__mef", "__mice")
+** TumorMappings (various tumor types map to "__tumor")
+** CellLineMappings (Deb Krupke and Connie's list of cell lines map to "__cell_line")
+* stemming all the words in the text.
+* common English "stop words" get removed from the text during tokenization.
+* the features used by the classifier are 1 word and 2 word ngrams.
+
+=How the Model Development and Training was done=
+Prior to training the final classifier used on production, we experimented with different ML models (including model parameters) and different ways of handling the text (different ways of handling the raw sample meta-data text and different text transformations) trying to find the best approach.
+* Overview of the process: [[File:ML model development overview.jpg|200px|thumb|center]]
+* Notes from the experimentation: [https://github.com/mgijax/gxdhtclassifier/blob/master/Notes.txt Notes.txt]
+* Google drive folder with presentations, spreadsheets, and analysis during the model development process: [https://drive.google.com/drive/folders/1Yt7A9vtqa9bneZFk1egBZyHEYWVMVaGR]
+
+==Machine Learning Sample Files==
+The scripts in gxdhtclassifier and MLtextTools operate on '''sample files''' which are delimited text files for representing the text of machine learning "samples" to train on. When I say "sample file", I'm talking about this type of file. For gxdhtclassifer, the samples are the titles and descriptions of GEO experiments (not to be confused with "biological samples" that are part of GEO experiments nor the sample files containing the biological sample meta-data that we download from GEO - an unfortunate dual meaning of the word "sample").
+
+The scripts that pull the training sets from the database, preprocessing scripts, tuning scripts, training scripts, and prediction scripts all read/write these sample files.
+
+The reading/writing of sample files is encapsulated in '''HtMLsample.py''' and its base classes. See [https://github.com/mgijax/MLtextTools/blob/master/baseSampleDataLib.py MLtextTools/baseSampleDataLib.py] and the SampleSet.read() and write() methods. Because of this encapsulation, you typically don't need to know the details of the sample file format, but they are just text files that you can look at. Just to give you an idea, basically, they look like: 
+* delimited files with fields: <code>ID</code>, <code>title</code>, <code>description</code> (the raw sample meta-data text is included in the description)
+* additional fields used in analysis of tuning results, but not for training/predicting, include: knownClassName ('Yes'|'No', was the experiment selected for curation), curationState, studytype, experimenttype, modification_date, titleLength, descriptionLength
+* Field separator is '|',  record separator is '\n'
+* There is a meta-data line at the beginning of the file.
+* There is a header line that defines the field names.
+
+==Building the training, validation, and test sets==
+There are three wrapper scripts to automate the process. '''"sd"''' in the scripts' names is short for "sample data".
+
+[https://github.com/mgijax/gxdhtclassifier/blob/master/sdBuild1Get.sh sdBuild1Get.sh] - 1st step in building training set
+* calls [https://github.com/mgijax/gxdhtclassifier/blob/master/sdGetKnownSamples.py sdGetKnownSamples.py] to pull data out of the database and write two sample files (this includes getting the raw sample meta data and adding it to the description field):
+** <code>geo</code> - manually evaluated GEO experiments ('yes' and 'no's) used for training, validation, and test sets
+** <code>nongeo</code> - additional non-GEO ('yes') experiments to provide additional positive samples for training
+* writes <code>counts</code> - a summary of the numbers of experiments
+* writes <code>getRaw.log</code> - log file from the process
+* writes everything in the current directory
+
+[https://github.com/mgijax/gxdhtclassifier/blob/master/sdBuild2Split.sh sdBuild2Split.sh] - 2nd step
+* randomly split the samples into <code>trainSet.txt</code>, <code>valSet.txt</code>, <code>testSet.txt</code>
+* <code>testSet.txt</code> and <code>valSet.txt</code> are randomly selected from <code>geo</code>
+** this makes the validation and test sets have the same distribution as our expected future GEO inputs to the classifier
+* <code>trainSet.txt</code> includes the leftovers and <code>nongeo</code> 
+** this provides additional 'yes' experiments to balance the <code>trainSet.txt</code> a little better
+* <code>LeftoversTest.txt</code> - the leftovers after randomly selecting <code>testSet.txt</code>
+* <code>LeftoversVal.txt</code> - the leftovers after randomly selecting <code>valSet.txt</code>
+* <code>splitSample.log</code> - log file from the splitting process
+* read/writes everything in the current directory (although there is a param to write the output elsewhere)
+
+[https://github.com/mgijax/gxdhtclassifier/blob/master/sdBuild3Pre.sh sdBuild3Pre.sh] - 3rd step
+* run preprocessor steps on <code>trainSet.txt</code>, <code>valSet.txt</code>, <code>testSet.txt</code> 
+* use <code>--datadir name</code> to specify where the un-preprocessed <code>trainSet.txt</code>, <code>valSet.txt</code>, <code>testSet.txt</code> files live
+** default is <code>..</code>
+* writes preprocessed files with the same names into the current directory
+* preprocessing steps default to <code>-p standard</code> - the text transformations that we've selected as the best described in [[#Text Transformations]]
+* Other output files written to the current directory:
+** <code>preProcessor.log</code> - log file
+** <code>matches.trainSet.txt</code> - summarizes the matches found in the text transformations applied to <code>trainSet.txt</code>
+** <code>matches.valSet.txt</code> - summarizes the matches found in the text transformations applied to <code>valSet.txt</code>
+** <code>matches.testSet.txt</code> - summarizes the matches found in the text transformations applied to <code>testSet.txt</code>
+*** Jim and Connie would look at these match files to look for text transformations that don't make sense or other errors in the mappings.
+
+So the typical process for creating a the training, validation, and test sets is:
+  mkdir dec1        # dataset gathered on Dec 1 (for example)
+  cd dec1
+  sdBuild1Get.sh    # get geo and nongeo from the db
+  sdBuild2Split.sh  # split into trainSet.txt, valSet.txt, testSet.txt
+  mkdir P_standard  # directory for the final preprocessed files
+  cd P_standard
+  sdBuild3Pre.sh    # run preprocessors
+
+==Model development and evaluation process==
+Once a dataset has been gathered and preprocessed one way or another, we train a specific model with one or more parameter sets on <code>trainSet.txt</code> and evaluate the results on <code>valSet.txt</code> by running a '''tuning script'''.
+
+All this happens in [https://github.com/mgijax/gxdhtclassifier/tree/master/ModelDev gxdhtclassifier/ModelDev] directory
+* [https://github.com/mgijax/gxdhtclassifier/tree/master/ModelDev/rawSamples rawSamples] - tuning scripts and results for models that include raw sample meta-data ("channel info") text
+* [https://github.com/mgijax/gxdhtclassifier/tree/master/ModelDev/baseline baseline] - tuning scripts and results for models that only include experiment titles and description text
+
+Each of these directories are structured the same way
+* '''data''' - top level data directory for different datasets structured as above
+* '''tuning.cfg''' - config params for the tuning scripts
+** in particular, the file locations of <code>trainSet.txt</code>, <code>valSet.txt</code>, <code>testSet.txt</code> to use. So if you wanted to try a run with a different set of preprocessing steps, you'd change these values.
+* '''RF.py''' - tuning script that defines random forest models
+** '''rawSamples/RF.py'''  was ultimately the model chosen to use on production
+* '''RFcmd''' - a shell command to run the tuning script,
+** <code>. RFcmd</code> runs the tuning script
+** RFcmd can be altered to include certain parameters:
+*** <code>--features</code> this causes the tuning script to output <code>RF_features.txt</code> which lists all the features selected by the model and their weights
+*** <code>--predict</code> this causes the tuning script to write its predictions on the training and validation sets to <code>RF_train_pred.txt</code>, <code>RF_val_pred.txt</code>, these contain actual predictions w/ confidence values that you can look at to find false positives, false negatives, or do other analyses on.
+* '''RF.log''' - RFcmd appends a detailed summary of the run to this log file so you can see a history of all the runs
+* '''GB.py''' - same thing, but this is a tuning script that defines gradient boosted models
+* '''GBcmd'''
+* '''GB.log'''
+* '''index.out''' - an index of all the tuning script runs. RFcmd and GBcmd append a one-line summary of the run to this file so you can compare runs and models
+
+There are a lot of layers going on behind the tuning scripts. These are implemented in
+* [https://github.com/mgijax/MLtextTools/blob/master/textTuningLib.py MLtextTools/textTuningLib.py] - the python classes that do all the work
+* [https://github.com/mgijax/MLtextTools/blob/master/mtrun MLtextTools/mtrun] - a little convenience script for running a tuning script called by RFcmd and GBcmd
+* <code>python RF.py -h</code> provides help for the possible parameters for a tuning script.
+
+=Retraining in the future=
+Jim is happy to help, even in retirement.  email: nidak21@gmail.com.  Phone: (207) 664-3854.
+
+Start by studying:
+* [[sw:Machine_Learning_and_Lit_Triage_Overview]]
+* [https://docs.google.com/presentation/d/1Aw_KKrIgsze0LuXTFmEXdRRE3KrvXcWObyuqsrcapV8/edit?pli=1#slide=id.p technical overview of automated littriage] - I've mostly used the same patterns/concepts for autolittriage and gxdhtclassifier
+* [[sw:MLtextTools]]
+
+Things to consider
+# Do you want to upgrade the Anaconda distribution to get the latest sklearn version?
+#* unfortunately, we can't guarantee that [[sw:MLtextTools]] works as intended in new versions.
+#* and if you do this, you'd have to also consider the lit triage classifier which also uses Anaconda.
+# Rethink <code>trainSet.txt</code>, <code>valSet.txt</code>, and <code>testSet.txt</code> and the logic in sdGetKnownSamples.py
+## want to make sure that you only select experiments that have been manually evaluated (omit automatically evaluated experiments). There were no automatically evaluated experiments in the db when we did this originally so you may need to tweak the SQL to ignore these.
+## want to consider the balancing of 'Yes' and 'No' experiments. Originally, there were a lot more manual 'No's in the db compared to 'Yes's. But since Connie has been ignoring predicted 'No's and curating predicted 'Yes's (converting them to manual 'Yes's), there may be more 'Yes's in the future. So maybe you won't need to include the <code>nongeo</code> set. Over time, you may need to figure out a way to get additional manual 'No's to add to the training set (probably not for a long time). 
+##* ideally, you want the training set to be close to 50/50 'Yes's/'No's. 70/30 one way or another is not too bad. 90/10 is probably not too good
+##* ideally, you want the validation and test sets to closely mimic what future input sets will look like. These will likely be more skewed to the 'No's, so it may be somewhat tricky to get enough curated 'No's for these sets.
+## Other big variable is if GXD folks want to change their focus and select different types of papers. 
+##* Here are Connie's comments on cell type experiments from Jan 2023:
+##** ''work with cell types.  This is the reason we need to re-train the classifier.  Because we could not annotate cell type sets (and there are lots of them), for years they were evaluated No by me and the classifier goes out of its way to strike them out.  I can annotate them now.  However, because I have such a backlog of tissue sets, I have done very few cell type sets, so if we were to set the classifier loose again, it would still be kicking out the cell type sets.  I need to do more evaluations/annotations.  And even then, because they’ll only be a relatively small percentage of what has been done, we’ll have to stack the deck somehow so that the classifier recognizes them as “Yes’es.” I could easily annotate for a year or maybe even two before this cell type thing really bites me.  I annotated 1500 sets last year.  I have 2700 Predicted Yes sets to evaluate/annotate using the current classifier and 1000 No sets that have been flagged as having something to do with cell types that could be a priority to re-evaluate.  So you can see why I’m not in a big rush.  It would be good to have it working properly someday, but right now I just don’t have enough data for it to train on.''
+##* This may or may not be a big deal. Older experiments that Conne originally rejected because they have cell type data she has evaluated to 'No', but has a note attached that says they have cell type data. So we can find these (she is guessing ~800 such papers). She could manually reevaluate these to 'Yes'|'No' and then they'd accurately fall into the training set. For new experiments that have come in since we started using gxdhtclassifier, if they were predicted 'Yes', and they have cell type info, she has been indexing to cell type terms - so these positive examples are findable and already manually evaluated. If they were predicted 'No' and have cell type info, they will not be so noted nor manually evaluated. Maybe Connie will want to try to find some of these to evaluate but maybe this will not be necessary. It would be interesting to see the proportion of 'Yes'|'No' among the papers known to have cell type info. Is this similar to the proportion of 'Yes'|'No' across the whole dataset? If they are roughly the same, then probably/maybe cell type info is not an important criteria for deciding relevance, and you don't need to worry about it much. If they are significantly different, then you probably would need to pay more attention.
+##* Probably will want to add a field to ClassifiedHtSample that indicates whether the experiment contains cell type data so that you can evaluate how the classifier performs on this subset. That is a good example of what the extra fields are for.
+##** this would involve adding a field to the ClassifiedHtSample class in HtMLsample.py and adding code to sdGetKnownSamples.py to populate the field.
+##* Maybe you'll want to define mappings that will recognize common cell type terms. This would strengthen the signal by collapsing the cell type terms, but this could also become a can of worms. I'd suggest not doing this at first and see how well the classifier works without it.
+# After rebuilding <code>trainSet.txt</code>, <code>valSet.txt</code>, and <code>testSet.txt</code>, you could try using the exact same model and preprocessing steps as before. This would definitely be the first thing to try.
+## If these results look good enough, then you can be done.
+## If not, then unfortunately, many options open up to try. Different sklearn models, different params to models, different ways of appending the raw sample meta-data, different preprocessing steps (different mappings), etc.
+## A note on the age mappings (if you want to go down this potential can of worms):
+##* While working on [[sw:GXD2ndaryProto]], Jim improved the age mappings for recognizing embryonic age terms. Some of these improvements may be helpful for the gxdhtclassifier. The gxdhtclassifier age mappings include both embryonic and postnatal ages, so you wouldn't want to replace the gxdhtclassifier mappings wholesale, but rather incorporate the new embryonic age mappings. But you'd have no idea if it actually helps much (or hurts) until you try it.
+
+Once you've found a model and preprocessing steps (defined in HtMLsample.py) that you are happy with, to train the final model for production:
+* copy the sklearn Pipeline that defines the classifier from the tuning script to gxdhtclassifier.py
+* copy or regenerate the training data into Train/data
+** this includes <code>trainSet.txt</code>, <code>valSet.txt</code>, and <code>testSet.txt</code>
+** i.e., when you train for production, train on all the known (classified) samples that you have.
+* update gxdhtclassifier.train.sh to invoke the right preprocessing steps (if necessary)
+* run gxdhtclassifier.train.sh to train and create Train/gxdhtclassifier.pkl
+* run gxdhtclassifier.test.sh to see if the classifier runs without blowing up
+
