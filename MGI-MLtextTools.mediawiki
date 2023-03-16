@@ -1,0 +1,167 @@
+__NOTOC__
+'''MLtextTools - utilities/libraries that support machine learning (ML) with [https://scikit-learn.org/stable/ sklearn] on text data sets'''
+
+==Overview==
+# MLtextTools is meant to be independent of any particular data set or ML problem
+## see [https://docs.google.com/presentation/d/1Aw_KKrIgsze0LuXTFmEXdRRE3KrvXcWObyuqsrcapV8/edit?pli=1#slide=id.p overview slides]
+## see [[sw:autolittriage]] for a specific example problem - predicting whether a mouse paper should be marked isDiscard or not
+## applicable to predicting relevance of GXD high throughput data sets from their titles/descriptions. MLtextTools grew out of that effort, but the code that Jim used for GXD high throughput data sets is old and does not yet use MLtextTools.
+#Main areas of functionality
+##Preparing/preprocessing data sets
+### e.g., finding figure text, removing URLs, ...
+###  [https://github.com/mgijax/MLtextTools/blob/master/preprocessSamples.py preprocessSamples.py]
+##Model experimentation and tuning
+###  [https://github.com/mgijax/MLtextTools/blob/master/Templates/TuningTemplate.py TuningTemplate.py] - a template for defining a pipeline tuning script for evaluating a sklearn Pipeline with various parameter options
+###  [https://github.com/mgijax/MLtextTools/blob/master/textTuningLib.py textTuningLib.py] - the utilities invoked in the template that do all the work.
+## Training/Retraining a tuned model
+###  [https://github.com/mgijax/MLtextTools/blob/master/trainModel.py trainModel.py]
+## Predicting samples on a trained model
+###  [https://github.com/mgijax/MLtextTools/blob/master/predict.py predict.py]
+#Since MLtextTools is independent of any specific ML problem, but it manipulates samples, it imports a sampleDataLib.py that defines Sample and SampleSet objects for a specific ML problem
+## baseSampleDataLib.py defined here defines base classes for a sampleDataLib. See an example [https://github.com/mgijax/autolittriage/blob/master/sampleDataLib.py sampleDatalib.py] that uses these base classes.
+## all preprocessing steps are defined in sampleDataLib.py
+
+==Terminology==
+;model
+: a ML algorithm/approach for a particular ML problem. May be trained or not. E.g., support vector machine model, gradient boosted decision tree model, deep learning model, etc.
+;tuned model
+: a model that has had its parameters/options tuned/chosen for best results on a training set (the params have been chosen, but it may not be trained)
+;trained model
+: a tuned model that has been trained on a specific training set and can be used for make predictions on samples
+;sample
+: an object/record that can be used for training or can be predicted by a trained model. E.g., a reference
+;preprocessing
+: modifying samples in preparation for model training or prediction, e.g., finding figure text, text transformations (e.g., mapping cancer cell line names to "cell_line"), word stemming, ...
+;class (name)
+: The name of a class a sample may belong to in a given classification problem. e.g., discard/keep. Sometimes in sklearn this is also called a "label"
+;y-value
+: 0/1 value that corresponds to a class name (e.g., discard = 0, keep = 1)
+;classified sample
+: a sample that is known to belong to a specific class in a classification problem. (e.g., a reference that has been set to "discard" by a curator or one that has been selected for curation and is a "keep")
+;feature
+: a numeric attribute of a sample. In text problems, typically this is a frequency of a given word/term in a sample. All the samples in a ML problem have the same set of features. This is represented as a '''feature matrix''': the rows are samples, the columns are the features.
+;Pipeline (in sklearn)
+: the source code of a model: an sklearn object that defines the steps to classify samples. Typically consists of vectorizer and classifier steps.
+;vectorizer (in sklearn)
+: an sklearn object that translates a document (text) into a feature matrix of numbers, e.g., word frequencies, that a model can operate on. Typically the first step in a Pipeline
+;classifier (in sklearn)
+: an sklearn object that takes a vectorized data set and makes classification predictions
+;training set
+: A set of classified samples used to train a model so it can be used for future predictions.
+;validation set
+: A set of classified samples used to evaluate a model during tuning.
+;test set
+: A set of classified samples used to evaluate a trained model.
+
+==Installation==
+This product is installed under <code>/usr/local/mgi/live/mgiutils/MLtextTools</code>.
+
+All the python scripts/modules are copied to <code>/usr/local/mgi/live/lib/python_anaconda</code> (defined by ANACONDAPYTHONLIB in mgiconfig). This directory should be on your PYTHONPATH to use these scripts and run by ANACONDAPYTHON (defined in mgiconfig).
+
+==Components==
+===baseSampleDataLib.py===
+[https://github.com/mgijax/MLtextTools/blob/master/baseSampleDataLib.py baseSampleDataLib.py] defines these classes:
+* BaseSample - a base class for representing text samples (classified or unclassified)
+* ClassifiedSample - a BaseSample that is classified
+** has a knownClassName and knownYvalue
+** provides optional "additional info fields" - additional information about the sample that is not used by the classifier, but is useful for analyzing the classifier's performance.
+* SampleSet - a collection of samples that knows how to read and write the collection as a sample file
+** provides Sample iterators, what the class names are ("discard", "keep"), which class is considered "positive", etc.
+* ClassifiedSampleSet - a SampleSet of classified samples
+** provides info about the number of positive and negative samples in the set, etc.
+====Automated Tests====
+[https://github.com/mgijax/MLtextTools/blob/master/test/test_baseSampleDataLib.py test/test_baseSampleDataLib.py] contains automated unit tests for baseSampleDataLib.py.
+Invoke by <code>python test_baseSampleDataLib.py [-v]</code>.
+
+===preprocessSamples.py===
+* [https://github.com/mgijax/MLtextTools/blob/master/preprocessSamples.py github]
+* inputs: sample set file(s) - classified or not
+* outputs: single concatenated sample set file containing all the preprocessed samples
+* applies preprocessing steps defined in sampleDataLib.py - typically for building training, validation, and test sets
+* can optionally omit samples from the output when a preprocessing step determines a sample is a "reject" (e.g., the reference doesn't actually contain "mice" in the text)
+
+===Model experimentation and tuning components===
+====Pipeline Tuning Scripts====
+* [https://github.com/mgijax/MLtextTools/blob/master/Templates/TuningTemplate.py TuningTemplate.py] is a python script template that defines an sklearn Pipeline and sets of Pipeline parameters to evaluate.
+* Copy and modify the template to define a Pipeline & parameters that you want to evaluate, say GB.py (for a Gradient Boosted Decision Tree model)
+* Run the pipeline tuning script on a training set & validation set to train and evaluate the different combinations of Pipeline parameters. <code>mtrun</code> script (below) is a convenience wrapper that can run the pipeline tuning script w/ certain defaults.
+* The pipeline tuning script invokes a <code>textTuningLib.TextPipelineTuningHelper</code> object that does all the work
+* There are many command line options defined in [https://github.com/mgijax/MLtextTools/blob/master/textTuningLib.py textTuningLib.py]
+
+* Outputs:
+** A log file that summarizes the Pipeline itself, the parameters tried, the training/validation sets, and the parameter combination that performed the best. [https://github.com/mgijax/autolittriage/blob/master/Train/primTriage/GB.log Example]
+** Adds a line to an "index.out" file summarizing the performance of the best parameter combination. This lets you look across different models and different tuning runs so you can compare results. [https://github.com/mgijax/autolittriage/blob/master/Train/primTriage/index.out Example]
+** (optional) prediction files from the training and validation sets so you can do analysis on the results, e.g., look at false negatives/positives, analyze subsets (e.g., "how did it work on GXD papers", "how did it work on different journals"), etc. The prediction file is a delimited file with columns like:
+*** ID of the sample,
+*** Predicted class
+*** Confidence of the prediction (if the model provides one)
+*** True class
+*** FP/FN column with possible values: TP, TN, FP, FN
+*** additional fields describing the sample (e.g., curation status/group, journal, publication year, ...) - depends on sampleDataLib.py
+*** I often pull a prediction file into a spreadsheet and do various analyses there. [https://docs.google.com/spreadsheets/d/16-PKnKrpiyb-Ct0b3lzskEamNealDNWaaXPEcPrghfg/edit#gid=1446446491 Example]
+** (optional) a model (python .pkl file) trained on the training + validation sets so you can start using this model right away
+** (optional) a file listing the features identified by the Pipeline. [https://github.com/mgijax/autolittriage/blob/master/Train/primTriage/GB_features.txt Example]
+
+====textTuningLib.py====
+* See the documentation in the source code: [https://github.com/mgijax/MLtextTools/blob/master/textTuningLib.py github]
+* If you run this module as a script, it runs some ad-hoc tests.
+
+====mtrun script====
+* "Model tuning run" wrapper script for running a pipeline tuning script. Sets defaults, etc. [https://github.com/mgijax/MLtextTools/blob/master/mtrun github]
+
+===trainModel.py===
+* [https://github.com/mgijax/MLtextTools/blob/master/trainModel.py github]
+* inputs:
+** training sample set file(s) - must be classified samples
+** source code or pkl file defining a Pipeline to train
+* outputs:
+** a python pkl file containing the trained Pipeline object that can be used to make predictions on new samples
+** (optionally) a feature file describing the features that the vectorizing step defined
+* optionally applies preprocessing steps defined in sampleDataLib.py
+
+===predict.py===
+* [https://github.com/mgijax/MLtextTools/blob/master/predict.py github]
+* inputs:
+** trained Pipeline in a pkl file
+** sample set file(s) - classified or not
+* outputs:
+** prediction file - a line for each sample, its ID, prediction, ...
+** performance summary - compare predicted vs. true classifications if the sample set is classified
+* optionally applies preprocessing steps defined in sampleDataLib.py
+
+===Utility libraries===
+====tuningReportsLib.py====
+* [https://github.com/mgijax/MLtextTools/blob/master/tuningReportsLib.py github]
+* Routines for formatting reports about the performance & tuning of models and Pipelines.
+* Interfaces to some sklearn utilities.
+* mostly used by textTuningLib.py and predict.py
+
+====sklearnHelperLib.py====
+* [https://github.com/mgijax/MLtextTools/blob/master/sklearnHelperLib.py github]
+* Routines that help facilitate some sklearn tools and other ML utilities.
+* Includes mechanisms to do word stemming using the nltk (natural language tool kit) which is separate from sklearn
+* If you run this module as a script, it runs some ad-hoc tests.
+
+====utilsLib.py====
+* [https://github.com/mgijax/MLtextTools/blob/master/utilsLib.py github]
+* A few generic utilities that have nothing to do with ML, e.g., find config files, import python files, ASCII conversion, ...
+* Includes TextMapping, TextTransformer, and MatchRcd classes that provide text transformations from sets of regular expressions, including ways to get reports of what mappings were applied across a whole corpus. Helpful for evaluating and tuning text mappings.
+* This could find its way into lib_py_misc.
+
+===Misc Utilities===
+* [https://github.com/mgijax/MLtextTools/blob/master/getSample.py getSample.py] - extract sample records from a sample file by sample ID - good when you are looking at FN or FP examples and want to see how their text ended up in the sample file
+* [https://github.com/mgijax/MLtextTools/blob/master/getPubmed.py getPubmed.py] - given PubMed IDs, go to PubMed and output the json or xml representation of the references. Doesn't have anything to do with ML.
+* [https://github.com/mgijax/MLtextTools/blob/master/extractPipelineStep.py extractPipelineStep.py] - extract a python object from a Pipeline pkl file and save it as its own pkl file. I think I needed this once when I wanted to run the vectorizer step of a Pipeline by itself.
+* [https://github.com/mgijax/MLtextTools/blob/master/confDistribution.R confDistribution.R] and [https://github.com/mgijax/MLtextTools/blob/master/confGraph confGraph] - R script and shell script wrapper to produce a graph of the confidence distribution of a set of predictions. I haven't used this in a while.
+
+==Command line arguments==
+All the scripts here use the standard python [https://docs.python.org/3/library/argparse.html argparse] module.
+
+This means you can run any script here with a <code>-h</code> or <code>--help</code> option to get help.
+
+==Supporting Products==
+* Everything here runs on the [https://www.anaconda.com/products/individual Anaconda distribution] of Python that includes sklearn. This is currently using python3.8 installed under /opt/anaconda on our linux servers.
+
+==Related Products==
+* [[sw:autolittriage]]
+
