@@ -15,9 +15,11 @@ Jim's Documentation Home
 
 ==Docs About MGI ML Repos==
 * [[Overview of ML at MGI]]
-* [[MGI autolittriage]] - software specific to the relevance classifier
 * [[MGI MLtextTools]] - general utilities for doing ML on text
-* [[MGI littriageload]] - the product where the relevance classifier load lives
+* [[MGI autolittriage]] - the MGI literature relevance classifier
+* [[MGI GXDhtClassifier]] - the GXD classifier for GEO mouse experiments
+* [[MGI GXD2ndaryProject]] - Notes about the GXD secondary Triage project
+* [[MGI GXD2ndaryProto]] - the GXD secondary Prototype
 
 ==Machine Learning Resources==
 * [https://www.coursera.org/learn/machine-learning Andrew Ng's Coursera Machine Learning Class]
