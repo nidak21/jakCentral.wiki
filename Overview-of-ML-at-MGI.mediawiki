@@ -1,7 +1,3 @@
-{| align="right"
-|-
-| __TOC__
-|}
 ==Overview of Machine Learning (ML) and automated literature triage at MGI==
 
 * [https://docs.google.com/presentation/d/1Aw_KKrIgsze0LuXTFmEXdRRE3KrvXcWObyuqsrcapV8/edit?pli=1#slide=id.p Technical Overview Presentation]
