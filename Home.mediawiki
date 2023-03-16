@@ -22,6 +22,7 @@ __TOC__
 * [[MGI GXD2ndaryProto]] - the GXD secondary triage Prototype
 
 ==Machine Learning Resources==
+* [https://scikit-learn.org/stable/ Sklearn]
 * [https://www.coursera.org/learn/machine-learning Andrew Ng's Coursera Machine Learning Class]
 * [https://drive.google.com/file/d/1L8nGt_3gpr3qOsqXRNUOD5P-1T3r97lq/view?usp=sharing Andrew Ng Machine Learning Book] (pdf)
 * [https://www.analyticsvidhya.com/blog/2016/02/complete-guide-parameter-tuning-gradient-boosting-gbm-python/ Guide to tuning Gradient Boosted Classifier]
