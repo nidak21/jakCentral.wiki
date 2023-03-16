@@ -49,7 +49,7 @@ First lines of the page should be:
 Left text
 </pre>
 
-===Images===
+===Images - doesn't seem to work on Github wikis===
 See https://www.mediawiki.org/wiki/Help:Image
 
 [[File:Mickey-mouse-rice-krispie.jpg|100px|thumb|my caption]]
