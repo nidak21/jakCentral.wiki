@@ -18,8 +18,8 @@ __TOC__
 * [[MGI MLtextTools]] - general utilities for doing ML on text
 * [[MGI autolittriage]] - the MGI literature relevance classifier
 * [[MGI GXDhtClassifier]] - the GXD classifier for GEO mouse experiments
-* [[MGI GXD2ndaryProject]] - Notes about the GXD secondary Triage project
-* [[MGI GXD2ndaryProto]] - the GXD secondary Prototype
+* [[MGI GXD2ndaryProject]] - Notes about the GXD secondary triage project
+* [[MGI GXD2ndaryProto]] - the GXD secondary triage Prototype
 
 ==Machine Learning Resources==
 * [https://www.coursera.org/learn/machine-learning Andrew Ng's Coursera Machine Learning Class]
