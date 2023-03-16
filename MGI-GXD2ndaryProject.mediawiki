@@ -1,0 +1,110 @@
+=== GXD Secondary Triage - Implement New Rules ===
+Stakeholder: Martin
+
+SME: Jackie
+
+<b><span style="font-size:7px;color:#7F00FF">Back-End</span></b>
+
+==== Overview ====
+The current GXD 2ndary triage (routing) logic just looks for papers that contain the text "embryo" not in certain contexts (not in a certain "embryo exclude" vocabulary). Analyzing its performance for the last year shows it has great recall, but its precision is only about 12%, meaning 88% of the papers it routes are not relevant to GXD curation. We have been trying to improve this so curators don't have to look at so many irrelevant papers.
+
+Jim has been working with the GXD Group to replace the GXD 2ndary triage algorithm. The new algorithm is still rule based, not machine learning, but a lot more complicated. It gets about 97% recall and 31% precision, not super great, but it would have eliminated about 10,000 papers from curation in the last year. With the old algorithm, curators only select about 1 paper in 10, with the new it will be close to 1 in 3. When the algorithm tweaking is complete, it will need to be incorporated into the LitTriage process.
+:1) Umbrella ticket for improving GXD secondary triage: [https://mgi-jira.atlassian.net/browse/WTS2-848 WTS2-848], see also: [https://mgi-jira.atlassian.net/browse/CRM-137 CRM-137] and [https://mgi-jira.atlassian.net/browse/CRM-321 CRM-321]
+:2) The new GXD rules have been developed in the [[sw:GXD2ndaryProto]] product (see technical details and summary of what was tried and various analyses here). Other details of the prototyping project:  [[GXD:GXD_Secondary_Triage]]. The new rules are more complex than the other secondary triage rules.
+
+===== The New GXD Secondary Algorithm =====
+The new algorithm has been implemented in a new Python class, [https://github.com/mgijax/GXD2ndaryProto/blob/main/GXD2aryRouter.py GXDrouter], that is currently defined in the [https://github.com/mgijax/GXD2ndaryProto GXD2ndaryProto repo]. GXDrouter and several other supporting Python modules defined in this repo will need to be incorporated into other production repos/products.
+
+You can see the various things we tried [[sw:GXD2ndaryProto#Various_things_we_tried]].
+
+# You initialize the GXDrouter w/ a bunch of vocabularies (lists of python strings):
+## skipJournals - Journals whose articles should not be routed to GXD. [https://github.com/mgijax/GXD2ndaryProto/blob/main/skipJournals.txt prototype list]
+## category 1 (cat1) 
+## cat1Excludes. [https://github.com/mgijax/GXD2ndaryProto/blob/main/cat1Exclude.txt prototype list]
+## ageExcludes. [https://github.com/mgijax/GXD2ndaryProto/blob/main/ageExclude.txt prototype list]
+## category 2 (cat2). [https://github.com/mgijax/GXD2ndaryProto/blob/main/cat2Terms.txt prototype list]
+## cat2Excludes. [https://github.com/mgijax/GXD2ndaryProto/blob/main/cat2Exclude.txt prototype list]
+# The Logic:  Route the reference to GXD if all the following are true (else "Not Routed")
+## the journal name is not on the skipJournal list
+## the full extracted text contains a category 1 (cat1) term match that is not on the cat1 exclude list
+## the figure text contains a category 2 (cat2) term match that is not on the cat2 exclude list
+## the figure text contains a mouse age match:
+### there is a complex set of regular expressions for matching mouse ages defined in [https://github.com/mgijax/GXD2ndaryProto/blob/main/GXD2aryRouter.py GXD2aryRouter.py]
+### an age match is excluded if it is within 210 characters of an age exclude term
+### an exclusion is blocked (prevented from excluding the match) if there is blocking text between the age match and the age exclude term.
+#### the blocking strings are '\n\n' (a blank line that signifies a paragraph boundary), '; ', and '. ' that is not preceded by common abbreviations "fig" and "et al".
+### the age exclude terms are a list of terms (e.g., "human", "_rat_", "_hh ##_", ...) where 
+#### '_' (underscore) indicates a word boundary (python regex r'\b')
+#### '#' indicates a digit (python regex r'\d')
+#### ' ' (space) indicates any whitespace (python regex r'\s')
+###* Implementation: the age exclude vocab is turned into a regular expression.
+## It is important to the curators that the cat1 terms, cat1 exclude terms, age exclude terms, cat2 terms, and cat2 exclude terms are maintained as vocabs in the PWI that they can modify. 
+## unfortunately, the age matching is complicated and cannot really be done as a list of terms, so it is a set of regular expressions maintained in code.
+## All the processing is case insensitive - (extracted text and vocab terms are set to lower case)
+
+==== Requested Functionality and What still needs to be done ====
+# What needs to be done to implement the new algorithm
+## '''Main thing is write the script that wraps the whole routing process:'''
+### create vocabs (links shown above) - make these non-editable
+###*skipJournals,
+###*category 1 terms (cat1)
+###*cat1Exclude terms
+###*ageExclude terms
+###*category 2 terms (cat2)
+###*cat2Exclude terms
+### pull the needed vocabs out of the db and use them to instantiate the GXDrouter object
+### query the database for references with status "New" for GXD
+### for each New ref, pass its extracted text and journal to the GXDrouter.routeThisRef() method which returns 'Yes' or 'No'
+#### The extracted text should be all sections but '''not the references section'''
+### generate the BCP files to update the references' GXD status ("Routed" or "Not Routed")
+### output logs and reports.
+#### Reports for curators similar to the reports generated in [[sw:GXD2ndaryProto]]. Want these reports for each time 2ndary triage is run, archived for some period of time. GXDrouter has methods to return the age and term matches it found (with pre/post surrounding text, etc.) for each reference that will be the basis for these reports.:
+####* Details report - summarized all the vocabs, regex, used by the router (GXDrouter has a getExplanation() method)
+####* Routing report - 1 line per reference with match counts that indicate why it was routed or not
+####** MGI ID and PMID ID of the ref
+####** "Routed" or "Not Routed"
+####** Good journal: 0 = no, 1 = yes
+####** counts of matches for cat1, cat1 excludes, age, age excludes, cat2, cat2 excludes, extracted text length
+####** keep/discard (relevance prediction)
+####** confidence score of relevance prediction
+####** journal
+####* Match report - 1 line per match, grouped by references
+####** MGI ID and PMID ID of the ref
+####** repeat some of the above (Routed or Not, counts, keep/discard - useful for sorting references when looking at the matches)
+####** match type (cat1, cat1Exclude, age, ...)
+####** preText (text before the matched text)
+####** matchText
+####** postText
+### Store the skipJournal list as a vocab in the PWI. Seed the vocab by querying for journals that have never been indexed/full-coded for GXD. Curators requested a report of the number of references per journal in the skipJournal list.  They will review the report and modify the skipJournal list if necessary.  
+### For now, use the same discard cutoff, -2.75, i.e, run discard papers with confidence > -2.75 through the router. Might change when we analyze closer to release time. See [https://docs.google.com/spreadsheets/d/1GRyBM8s0YFLvExBxYOGU3t-83ZEaQQgKoa41GEfWibk/edit?pli=1#gid=1153156513 Cutoff analysis google spreadsheet]
+### For papers with short or null extracted text, < 500 chars (500 is what littriage is currently using for a cutoff), route them to GXD so they will be looked at manually
+### Testing
+###*Standard testing on a Dev server where reference routing results from the new GXD 2ndary triage process can be compared with the existing one on Production for the same input set of references.
+## '''Test other apps that use modules that will need to be updated for GXDrouter'''
+##* GXD2aryRouter.py uses a couple of new modules and requires updates to a few modules that are used elsewhere.
+##* The changes should all be backward compatible, but the other applications will need to be tested with the updated modules:
+### figureText.py - is used by littriage relevance classifier.
+### utilsLib.py in MLtextTools - is used by the littriage relevance classifier and gxdHTclassifier
+### should do source code search to verify nothing else is affected.
+## '''New QC report''': Not Routed for GXD that become chosen/indexed/full coded for GXD
+### The QC report that comes to mind is a listing of papers (and only for papers that have a relevance score) that were not routed to GXD but ended up being chosen/indexed/full coded.  Maybe make it a monthly report (weekly?) and have it archived.  Then that way we’ll have a listing of papers that slipped through the cracks, and we can figure out where the process went wrong with respect to those papers.  (I’m not sure if we’ll catch much if it isn’t routed to us, but to me it seems worth monitoring, at least for a bit.) -- Connie
+## '''New Supplemental Rerun process for Not Routed Refs''' (all curation groups)
+### We've noticed that some papers contain text indicating relevance to GXD only in the supplemental data section.
+### We would like a mechanism that would run the GXDrouter (and probably all secondary triage) again on "Not Routed" references when they get a supplemental data section added.
+# What can be deferred or abandoned
+##(Defer this test mechanism until after release) '''The curators want to be able to modify the various vocabularies as they discover new things without software engineering work.''' They want a mechanism where they can modify the vocabularies and evaluate the changes on a set of references that have already been selected or rejected for GXD by curators.
+### Curators modify vocabs on the test server
+### Run the router on a set of references from the test db
+### compute TP, FP, TN, FN sets. Allow curators to examine the matches to see why references did or did not get routed by the modified algorithm.
+### Note this is subtly different from running 2ndary triage on new papers. We don't want to update the database, and we are running it on "known" (selected or rejected) papers. We will want reports that compare the selected/rejected status with the output of the routing algorithm. This will be a simplified version of the type of experimentation done to develop the new algorithm.
+### '''Will have to think through the details of how this would work.''' What test set of references? What do the reports look like? Looking at the patterns in [[sw:GXD2ndaryProto]] could be a place to start.
+## (could be a side project for Jim) The  [http://devwww.informatics.jax.org/usrlocalmgi/live/pdfviewer/splitter.cgi Extracted Text Splitter CGI] is the only way to look at extracted text for references in the db, but it is confusing:
+### it re-extracts the text from pdfs and re-splits them into sections,
+### it doesn't show you how the text is currently stored in the db which doesn't help when you are trying to track down some weird text issue.
+### Would like to implement various options: show what is in the db, re-extract/re-split from stored PDF, upload PDF, etc.
+## (curators have decided that an extended test period is not necessary) '''Extended Testing'''
+###Set up a new test environment for curators to evaluate the new GXD 2ndary triage process for an extended test period (several weeks).
+#### on a separate server that we can keep for a while, with a PWI running
+#### maybe weekly, run new routing algorithm on all new papers for that week.
+#### Curators compare routings to production.
+
