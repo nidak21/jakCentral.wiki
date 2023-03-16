@@ -1,5 +1,7 @@
 [Home](Home)<br/>
+[ML Terminology & Concepts](Machine-Learning-Terminology-and-Concepts)<br/>
 [ML Goals](Literature-Classification-Project-Goals)<br/>
+
 
 Help<br/>
 &nbsp;&nbsp;[Markdown Help](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax)<br/>
