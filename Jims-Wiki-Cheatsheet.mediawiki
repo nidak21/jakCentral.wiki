@@ -1,0 +1,67 @@
+
+Jim's Wiki Cheatsheet
+===Prohibit TOC===
+First line of the page should be:
+<pre>
+__NOTOC__
+</pre>
+
+===Right/Left justifying the TOC w/ content floating around it===
+First lines of the page should be:
+<pre>
+{| align="right"
+|-
+| __TOC__
+|}
+</pre>
+
+===Standard table===
+{| align="right"
+|-
+| Looks like:
+|-
+|
+{| class="wikitable sortable" border="1" cellpadding="5" cellspacing="1" align="right"
+|- style="border-bottom:3px solid grey;background:#d0e0f0"
+! hdr 1 !! hdr 2
+|-
+| 1st col || 2nd col
+|-
+| 1st col
+| 2nd col
+|}
+|}
+<pre>
+{| class="wikitable sortable" border="1" cellpadding="5" cellspacing="1" align="center"
+|- style="border-bottom:3px solid grey;background:#d0e0f0"
+! hdr 1 !! hdr 2
+|-
+| 1st col || 2nd col
+|-
+| 1st col
+| 2nd col
+|}
+</pre>
+
+===Right justifying some text===
+<pre>
+<span style="float:right">Right text</span>
+Left text
+</pre>
+
+===Images===
+See https://www.mediawiki.org/wiki/Help:Image
+
+[[File:Mickey-mouse-rice-krispie.jpg|100px|thumb|my caption]]
+<pre>
+[[File:Mickey-mouse-rice-krispie.jpg|100px|thumb|my caption]]
+
+options: thumb, frame, frameless, border
+right, left, center
+</pre>
+
+[[File:Mickey-mouse-rice-krispie.jpg|100px|frameless|left|my caption]]
+<pre>
+[[File:Mickey-mouse-rice-krispie.jpg|100px|frameless|left|my caption]]
+</pre>
+
