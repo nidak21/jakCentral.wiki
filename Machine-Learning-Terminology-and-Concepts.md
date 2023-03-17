@@ -1,4 +1,5 @@
 ## Overview of the Model Development Tuning Process
+The process of developing a ML model to solve a problem is typically an iterative process of running **tuning experiments** to compare the results of different preprocessing steps, different models, different model parameters until you find something that works well on your validation set. You then run your trained model on your test set to predict how it will work on future unknown samples.
 
 ![MLmodelDevProcess](https://user-images.githubusercontent.com/2266300/225987320-c635688a-8084-4a95-b062-c2c7af9490ea.jpg)
 
