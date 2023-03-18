@@ -1,6 +1,7 @@
 [Home](Home)<br/>
 [ML Terminology & Concepts](Machine-Learning-Terminology-and-Concepts)<br/>
 [ML Goals](Literature-Classification-Project-Goals)<br/>
+[Standards](Standards)<br/>
 
 
 Help<br/>
