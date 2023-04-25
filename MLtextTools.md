@@ -5,3 +5,23 @@ Meant to be independent of any particular classification project.
 Repo: https://github.com/nidak21/MLtextTools
 
 This is being reorganized, but is based on [MGI-MLtextTools](MGI-MLtextTools)
+
+# How do utils in bin/ get the sampledatalib and sample class?
+
+* Idea is that all these utils are polymorphic for different sample classes as long as they are subclasses of BaseSample. The sample class defines the fields of the samples stored in the sample files.
+* The class SampleSet does the reading/writing of the sample files, it needs to know what sample class to instantiate to parse or format the samples in a file.
+* The #meta line of each sample file defines the sample class to instantiate, but we need to know what sampledatalib (what Python module) to import that contains that sample class definition.
+* Currently, a --sampledatalib param is a required command line parameter on all the utils (unless it is MLbaseSample.py, the default). There is also a --sampletype option to specify the sample class if it is not specified in the file.
+  * this is kind of a pain
+* Possible solutions
+  * get the sampledatalib from an env var
+    * this could be either a full pathname of the file to import or just the module name to import via the PythonPath
+    * could also support an env var for the sampletype
+  * include the sampledatalib as a param on the #meta line
+    * in this case including the full pathname would be too specific
+  * Which of these options takes precedence if multiple are specified? Proposal:
+    1. Command line params override everything, both sampledatalib and sampletype (this is diff from now)
+       * this could be useful during development if you end up changing file or class names or are trying different class implementations
+    1. #meta line values take next precedence
+       * do we require a #meta line? Do we handle missing sampledatalib or sampletype from the #meta line?
+    1. env param takes next precedence if neither of the above are specified
