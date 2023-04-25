@@ -25,3 +25,4 @@ This is being reorganized, but is based on [MGI-MLtextTools](MGI-MLtextTools)
     1. #meta line values take next precedence
        * do we require a #meta line? Do we handle missing sampledatalib or sampletype from the #meta line?
     1. env param takes next precedence if neither of the above are specified
+    1. currently Tuning Scripts get sampledatalib and sampletype from tuning.cfg. Could remove the need for these and do the same logic as the other utils. Should log the full pathname of sampledatalib imported in the log files.
